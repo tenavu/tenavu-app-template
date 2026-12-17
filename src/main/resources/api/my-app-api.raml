@@ -1,0 +1,41 @@
+#%RAML 1.0
+title: My App API
+version: v1
+baseUri: http://localhost:8081/api
+mediaType: application/json
+description: |
+  The API of the template: a health check and one operation that greets by name. Replace them with
+  your own, and keep the flow names in src/main/mule/my-app-api.xml in step (APIkit matches a flow to
+  an operation by its name).
+
+types:
+  Problem:
+    description: The answer of every failure (RFC 9457), written by tenavu-errors.
+    type: object
+    properties:
+      type: string
+      title: string
+      status: integer
+      detail?: string
+
+/health:
+  get:
+    description: Answers 200 while the application is up. Use it for the probe of the platform.
+    responses:
+      200:
+        body:
+          application/json:
+            example: { "status": "UP" }
+
+/greetings/{name}:
+  get:
+    description: Greets by name. A name over 40 characters is refused with 422.
+    responses:
+      200:
+        body:
+          application/json:
+            example: { "message": "Hello, Ana" }
+      422:
+        body:
+          application/problem+json:
+            type: Problem

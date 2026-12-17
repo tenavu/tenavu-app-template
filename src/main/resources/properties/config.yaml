@@ -1,0 +1,17 @@
+# The same in every environment. What changes is in config-<mule.env>.yaml.
+# Any key can also be given as a runtime property (on CloudHub, in the Properties tab).
+
+http:
+  port: "8081"
+
+# The longest name the greeting accepts.
+greeting:
+  name.max: "40"
+
+# tenavu connectors: the settings the logger and the errors share.
+tenavu:
+  service.version: "1.0.0"
+  api.layer: "process"
+  # The start and end of each flow are logged with no element in the flow.
+  trace.flows.enabled: "true"
+  summary.enabled: "true"

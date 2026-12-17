@@ -1,0 +1,35 @@
+# The deployment of each environment, read by the pipeline (the CloudHub 2.0 deploy). A value left out
+# takes the default of the pipeline. Not here: the Mule runtime of a deployment is the pipeline's to
+# choose, and no secret is ever written in this file.
+test:
+  replicas: "1"
+  vCores: "0.1"
+  runtimeVersion: "4.9.17"
+  releaseChannel: "LTS"
+  javaVersion: "17"
+  clustered: "false"
+  objectStoreV2: "true"
+  lastMileSecurity: "false"
+  forwardSslSession: "false"
+
+uat:
+  replicas: "1"
+  vCores: "0.1"
+  runtimeVersion: "4.9.17"
+  releaseChannel: "LTS"
+  javaVersion: "17"
+  clustered: "false"
+  objectStoreV2: "true"
+  lastMileSecurity: "false"
+  forwardSslSession: "false"
+
+prod:
+  replicas: "2"
+  vCores: "0.2"
+  runtimeVersion: "4.9.17"
+  releaseChannel: "LTS"
+  javaVersion: "17"
+  clustered: "true"
+  objectStoreV2: "true"
+  lastMileSecurity: "false"
+  forwardSslSession: "false"

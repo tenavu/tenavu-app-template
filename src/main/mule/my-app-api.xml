@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+      xmlns:tenavu-logger="http://tenavu.com/schema/mule/tenavu-logger"
+      xmlns:tenavu-errors="http://tenavu.com/schema/mule/tenavu-errors"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+        http://tenavu.com/schema/mule/tenavu-logger http://tenavu.com/schema/mule/tenavu-logger/current/mule-tenavu-logger.xsd
+        http://tenavu.com/schema/mule/tenavu-errors http://tenavu.com/schema/mule/tenavu-errors/current/mule-tenavu-errors.xsd">
+
+  <flow name="my-app-api-main" doc:description="The entry of the API: checks each request against the RAML and sends it to the flow of its operation.">
+    <http:listener config-ref="api-listener" path="/api/*" doc:name="/api/*">
+      <http:response statusCode="#[vars.httpStatus default 200]">
+        <http:headers>#[vars.outboundHeaders default {}]</http:headers>
+      </http:response>
+      <!-- Sends the answer that error-handler.xml prepared with tenavu-errors. Every listener needs this block. -->
+      <http:error-response statusCode="#[vars.tenavuErrorStatus default 500]">
+        <http:body><![CDATA[#[output application/problem+json --- vars.tenavuErrorBody default {"type": "urn:tenavu:problem:internal", title: "Internal error", status: 500}]]]></http:body>
+        <http:headers><![CDATA[#[vars.tenavuErrorHeaders default {}]]]></http:headers>
+      </http:error-response>
+    </http:listener>
+    <apikit:router config-ref="my-app-config" doc:name="Route by the RAML"/>
+  </flow>
+
+  <!-- One flow per operation of the RAML, named as APIkit expects: <method>:\<resource>:<config>. -->
+  <flow name="get:\health:my-app-config" doc:description="GET /health: answers 200 while the application is up.">
+    <set-payload value='#[output application/json --- {status: "UP"}]' doc:name="UP"/>
+  </flow>
+
+  <flow name="get:\greetings\(name):my-app-config" doc:description="GET /greetings/{name}: greets by name.">
+    <tenavu-logger:log tracePoint="server.start" message="Greeting requested" eventName="greetings.requested"
+      processStage="requested" businessKey="#[attributes.uriParams.name]" doc:name="Log the request"/>
+    <!-- raise-error: its type is a row of src/main/resources/tenavu/errors.yaml, which gives the 422. -->
+    <choice doc:name="Name too long?">
+      <when expression="#[sizeOf(attributes.uriParams.name) > (p('greeting.name.max') as Number)]">
+        <raise-error type="GREETING:NAME_TOO_LONG" description="The name is too long" doc:name="Refuse the name"/>
+      </when>
+    </choice>
+    <set-payload value='#[output application/json --- {message: "Hello, " ++ attributes.uriParams.name}]' doc:name="Greeting"/>
+  </flow>
+</mule>
