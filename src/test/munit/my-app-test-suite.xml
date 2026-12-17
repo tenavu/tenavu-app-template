@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:munit="http://www.mulesoft.org/schema/mule/munit"
+      xmlns:munit-tools="http://www.mulesoft.org/schema/mule/munit-tools"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/munit http://www.mulesoft.org/schema/mule/munit/current/mule-munit.xsd
+        http://www.mulesoft.org/schema/mule/munit-tools http://www.mulesoft.org/schema/mule/munit-tools/current/mule-munit-tools.xsd">
+
+  <munit:config name="my-app-test-suite.xml"/>
+
+  <http:request-config name="test-client" doc:name="Test client">
+    <http:request-connection host="localhost" port="${http.port}"/>
+  </http:request-config>
+
+  <!-- Calls the running application through its listener, whatever the status, and keeps the status and the parsed body. -->
+  <sub-flow name="get-from-app">
+    <http:request method="GET" config-ref="test-client" path="#[vars.path]" target="answer"
+      targetValue="#[output application/java --- {status: attributes.statusCode, body: payload}]">
+      <http:response-validator>
+        <http:success-status-code-validator values="200..599"/>
+      </http:response-validator>
+    </http:request>
+  </sub-flow>
+
+  <munit:test name="health-answers-up" doc:description="GET /health answers 200 and UP.">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="my-app-api-main"/>
+      <munit:enable-flow-source value="get:\health:my-app-config"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <set-variable variableName="path" value="/api/health"/>
+      <flow-ref name="get-from-app"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.answer.status]" is="#[MunitTools::equalTo(200)]"/>
+      <munit-tools:assert-that expression="#[vars.answer.body.status]" is="#[MunitTools::equalTo('UP')]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="greeting-answers-the-name" doc:description="GET /greetings/Ana answers 200 and greets Ana.">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="my-app-api-main"/>
+      <munit:enable-flow-source value="get:\greetings\(name):my-app-config"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <set-variable variableName="path" value="/api/greetings/Ana"/>
+      <flow-ref name="get-from-app"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.answer.status]" is="#[MunitTools::equalTo(200)]"/>
+      <munit-tools:assert-that expression="#[vars.answer.body.message]" is="#[MunitTools::equalTo('Hello, Ana')]"/>
+    </munit:validation>
+  </munit:test>
+
+  <munit:test name="long-name-is-refused" doc:description="A name over the limit answers 422 as a problem, from the row of errors.yaml.">
+    <munit:enable-flow-sources>
+      <munit:enable-flow-source value="my-app-api-main"/>
+      <munit:enable-flow-source value="get:\greetings\(name):my-app-config"/>
+    </munit:enable-flow-sources>
+    <munit:execution>
+      <set-variable variableName="path" value="#['/api/greetings/' ++ ((1 to 41) map ((i) -> 'a') joinBy '')]"/>
+      <flow-ref name="get-from-app"/>
+    </munit:execution>
+    <munit:validation>
+      <munit-tools:assert-that expression="#[vars.answer.status]" is="#[MunitTools::equalTo(422)]"/>
+      <munit-tools:assert-that expression="#[vars.answer.body.title]" is="#[MunitTools::equalTo('Name too long')]"/>
+    </munit:validation>
+  </munit:test>
+</mule>

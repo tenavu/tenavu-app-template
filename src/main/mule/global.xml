@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+      xmlns:tenavu-logger="http://tenavu.com/schema/mule/tenavu-logger"
+      xmlns:tenavu-errors="http://tenavu.com/schema/mule/tenavu-errors"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd
+        http://tenavu.com/schema/mule/tenavu-logger http://tenavu.com/schema/mule/tenavu-logger/current/mule-tenavu-logger.xsd
+        http://tenavu.com/schema/mule/tenavu-errors http://tenavu.com/schema/mule/tenavu-errors/current/mule-tenavu-errors.xsd">
+
+  <!-- The environment: config-<mule.env>.yaml. On CloudHub, set the property mule.env (dev, for example). -->
+  <global-property name="mule.env" value="local" doc:name="Environment"/>
+  <configuration-properties file="properties/config.yaml" doc:name="Common properties"/>
+  <configuration-properties file="properties/config-${mule.env}.yaml" doc:name="Environment properties"/>
+
+  <tenavu-logger:config name="Tenavu_Logger_Config" environmentName="${tenavu.environment.name}"
+    serviceVersion="${tenavu.service.version}" apiLayer="${tenavu.api.layer}"
+    payloadEnabled="${tenavu.payload.enabled}" summaryEnabled="${tenavu.summary.enabled}" doc:name="Tenavu Logger"/>
+  <!-- It reads your errors from src/main/resources/tenavu/errors.yaml, always that path. Used by error-handler.xml. -->
+  <tenavu-errors:config name="Tenavu_Errors_Config" loggerWritesEvent="true" doc:name="Tenavu Errors"/>
+
+  <http:listener-config name="api-listener" doc:name="API listener">
+    <http:listener-connection host="0.0.0.0" port="${http.port}"/>
+  </http:listener-config>
+  <apikit:config name="my-app-config" api="api/my-app-api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" doc:name="My App API"/>
+</mule>

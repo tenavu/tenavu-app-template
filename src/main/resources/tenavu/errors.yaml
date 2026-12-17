@@ -1,0 +1,13 @@
+# YOUR ERRORS. One row for each error type of the application: the type is the one you raise in a flow
+# (raise-error, error-mapping), and the row says what the caller gets.
+#
+# The connector's own table already covers APIkit's errors, timeouts (504), refused connections (503)
+# and failed HTTP backends (502), so they need no row here.
+tenavu_errors: 1
+rows:
+  GREETING:NAME_TOO_LONG:
+    status: 422
+    slug: name-too-long
+    title: Name too long
+    detail: The name is longer than the application accepts.
+    code: GRT-422

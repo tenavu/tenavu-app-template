@@ -1,0 +1,13 @@
+target/
+.mule/
+.tooling-project
+
+# Anypoint Studio, Code Builder
+.project
+.classpath
+.settings/
+.studio/
+.vscode/
+bin/
+
+.DS_Store
